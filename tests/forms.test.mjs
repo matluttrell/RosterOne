@@ -6,6 +6,18 @@ import {publishForm,listForms,submitForm,archiveForm,formReport} from '../server
 function fixture(t){const db=openDatabase();seedDemo(db);t.after(()=>db.close());const s=new LeagueService(db,{demo:true});return {s,admin:s.one("SELECT * FROM users WHERE id='admin-demo'"),parent:s.one("SELECT * FROM users WHERE id='parent-demo'"),coach:s.one("SELECT * FROM users WHERE id='coach-demo'")};}
 const draft={title:'Practice preferences',body:'Fictional sample wording for review.',fields:[{label:'Preferred day',required:true}]};
 const answer=f=>({formId:f.id,version:f.version,athleteId:'alex',signature:'Morgan Example',certified:true,answers:{q0:'Saturday'}});
+test('required forms gate approval and finalization, including revised wording',t=>{
+ const {s,admin,parent}=fixture(t),f=publishForm(s,admin,{...draft,programId:'softball-8u',required:true});
+ const r=s.register(parent,{athleteId:'riley',programId:'softball-8u',reviewed:true,reviewVersion:1});
+ assert.throws(()=>s.reviewRegistration(admin,{registrationId:r.id}),e=>e.status===409);
+ assert.equal(s.one('SELECT status FROM registrations WHERE id=?',r.id).status,'pending_review');
+ submitForm(s,parent,{...answer(f),athleteId:'riley'});s.reviewRegistration(admin,{registrationId:r.id});
+ let view=s.draftView(admin,'softball-8u');view=s.draftAction(admin,{programId:'softball-8u',revision:view.draft.revision,action:'pick',registrationId:r.id,teamId:'comets'});
+ const next=publishForm(s,admin,{...draft,id:f.id,version:1,required:true,body:'Revised required wording'});
+ assert.throws(()=>s.draftAction(admin,{programId:'softball-8u',revision:view.draft.revision,action:'finalize'}),e=>e.status===409);
+ submitForm(s,parent,{...answer(next),athleteId:'riley'});
+ assert.equal(s.draftAction(admin,{programId:'softball-8u',revision:view.draft.revision,action:'finalize'}).draft.status,'finalized');
+});
 test('publication, submission, receipt and version history are connected',t=>{
  const {s,admin,parent}=fixture(t),f=publishForm(s,admin,draft);submitForm(s,parent,answer(f));
  assert.equal(listForms(s,parent)[0].athletes.find(a=>a.id==='alex').response.signature,'Morgan Example');

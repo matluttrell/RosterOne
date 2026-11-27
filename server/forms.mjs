@@ -7,7 +7,7 @@ export function formsSchema(db){db.exec(`
  CREATE TABLE IF NOT EXISTS league_forms(id TEXT PRIMARY KEY,league_id TEXT NOT NULL REFERENCES leagues(id),program_id TEXT REFERENCES programs(id),version INTEGER NOT NULL,active INTEGER NOT NULL DEFAULT 1);
  CREATE TABLE IF NOT EXISTS form_versions(form_id TEXT NOT NULL REFERENCES league_forms(id),version INTEGER NOT NULL,title TEXT NOT NULL,body TEXT NOT NULL,fields TEXT NOT NULL,actor_id TEXT NOT NULL REFERENCES users(id),created_at TEXT NOT NULL,PRIMARY KEY(form_id,version));
  CREATE TABLE IF NOT EXISTS form_responses(id TEXT PRIMARY KEY,form_id TEXT NOT NULL,version INTEGER NOT NULL,athlete_id TEXT NOT NULL REFERENCES athletes(id),actor_id TEXT NOT NULL REFERENCES users(id),signature TEXT NOT NULL,answers TEXT NOT NULL,created_at TEXT NOT NULL,UNIQUE(form_id,version,athlete_id),FOREIGN KEY(form_id,version) REFERENCES form_versions(form_id,version));
- `);}
+ `);if(!db.prepare('PRAGMA table_info(league_forms)').all().some(c=>c.name==='required'))db.exec('ALTER TABLE league_forms ADD COLUMN required INTEGER NOT NULL DEFAULT 0');}
 export function publishForm(s,u,b){
  s.admin(u);const title=text(b.title,'Title',120),body=text(b.body,'Form wording',8000);
  if(!Array.isArray(b.fields)||b.fields.length>8)throw new AppError(400,'Use up to eight questions.');
@@ -19,8 +19,8 @@ export function publishForm(s,u,b){
   const programId=form?form.program_id:(b.programId||null);
   if(programId&&!s.one('SELECT 1 FROM programs WHERE id=? AND league_id=?',programId,u.league_id))throw new AppError(404,'Program not found.');
   const id=form?.id??randomUUID(),version=(form?.version??0)+1;
-  if(form)s.run('UPDATE league_forms SET version=? WHERE id=?',version,id);
-  else s.run('INSERT INTO league_forms VALUES(?,?,?,?,1)',id,u.league_id,programId,version);
+  if(form)s.run('UPDATE league_forms SET version=?,required=? WHERE id=?',version,Number(b.required===true),id);
+  else s.run('INSERT INTO league_forms(id,league_id,program_id,version,active,required) VALUES(?,?,?,?,1,?)',id,u.league_id,programId,version,Number(b.required===true));
   s.run('INSERT INTO form_versions VALUES(?,?,?,?,?,?,?)',id,version,title,body,JSON.stringify(fields),u.id,s.now());
   s.audit(u,'form.published',id,{version});return {id,version};
  });
@@ -56,4 +56,9 @@ export function formReport(s,u,formId){s.admin(u);
  const athletes=s.all('SELECT id,first_name,last_name FROM athletes WHERE league_id=? ORDER BY first_name',u.league_id).filter(a=>applicable(s,form,a.id));
  const responses=s.all('SELECT r.*,a.first_name,a.last_name,v.title,v.body,v.fields FROM form_responses r JOIN athletes a ON a.id=r.athlete_id JOIN form_versions v ON v.form_id=r.form_id AND v.version=r.version WHERE r.form_id=? ORDER BY r.created_at DESC',form.id).map(r=>({...r,answers:JSON.parse(r.answers),fields:JSON.parse(r.fields)}));
  return {form,athletes:athletes.map(a=>({...a,complete:responses.some(r=>r.athlete_id===a.id&&r.version===form.version)})),responses};
+}
+
+export function assertRequiredForms(s,leagueId,athleteId,programId){
+ const missing=s.all(`SELECT v.title FROM league_forms f JOIN form_versions v ON v.form_id=f.id AND v.version=f.version WHERE f.league_id=? AND f.active=1 AND f.required=1 AND (f.program_id IS NULL OR f.program_id=?) AND NOT EXISTS(SELECT 1 FROM form_responses r WHERE r.form_id=f.id AND r.version=f.version AND r.athlete_id=?)`,leagueId,programId,athleteId);
+ if(missing.length)throw new AppError(409,'Complete required forms first: '+missing.map(f=>f.title).join(', '));
 }

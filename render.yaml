@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: rosterone-preview
+    runtime: node
+    region: oregon
+    plan: 0.5c-512mb
+    repo: https://github.com/matluttrell/RosterOne
+    branch: main
+    buildCommand: node scripts/check.mjs && node --test tests/*.test.mjs
+    startCommand: node server/preview.mjs
+    autoDeployTrigger: 'off'
+    healthCheckPath: /health/live
+    numInstances: 1
+    disk:
+      name: rosterone-preview-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: 24.22.3
+      - key: PREVIEW_STORAGE_ROOT
+        value: /var/data/rosterone-preview
+    # PREVIEW_PASSWORD is already configured on the existing service.
+    # Omitted environment values are preserved during Blueprint adoption.

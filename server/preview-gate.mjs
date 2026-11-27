@@ -7,7 +7,7 @@ export function protectPreview(handle,{password,origin,clock=Date.now}){
  const digest=value=>createHash('sha256').update(value).digest();
  const expected=digest(password),sessions=new Map(),attempts=new Map();
  const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','X-Robots-Tag':'noindex, nofollow','Content-Security-Policy':"default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"};
- const page=(status=200)=>new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RosterOne private preview</title><h1>RosterOne private preview</h1><p>Fictional data only. Changes reset when the preview restarts. Do not enter real family information.</p><form method="post" action="/preview/unlock"><label>Preview password <input name="password" type="password" autocomplete="current-password" required></label> <button>Open preview</button></form></html>',{status,headers:{...headers,'Content-Type':'text/html; charset=utf-8'}});
+ const page=(status=200)=>new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RosterOne private preview</title><h1>RosterOne private preview</h1><p>Fictional data only. Do not enter real family information.</p><form method="post" action="/preview/unlock"><label>Preview password <input name="password" type="password" autocomplete="current-password" required></label> <button>Open preview</button></form></html>',{status,headers:{...headers,'Content-Type':'text/html; charset=utf-8'}});
  return async(request,context={})=>{
   const url=new URL(request.url),now=clock();
   for(const [key,expiry]of sessions)if(expiry<=now)sessions.delete(key);
@@ -33,4 +33,3 @@ export function protectPreview(handle,{password,origin,clock=Date.now}){
   return response;
  };
 }
-

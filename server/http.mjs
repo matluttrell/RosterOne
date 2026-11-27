@@ -18,7 +18,7 @@ export function createHandler(service,{origin='http://127.0.0.1:4311',parentOrig
    const url=new URL(request.url),path=url.pathname,method=request.method;
    limit(ip,240);
    if(method==='GET'&&staticFiles.has(path)){const f=staticFiles.get(path);return new Response(f.body,{headers:{...headers,'Content-Type':f.type}});}
-   if(method==='GET'&&path==='/api/config')return json({demo:service.demo,parentOrigin:parent,sessionHours:2});
+   if(method==='GET'&&path==='/api/config')return json({demo:service.demo,previewPersistent:service.previewPersistent===true,parentOrigin:parent,sessionHours:2});
    if(method==='GET'&&path==='/health/live')return json({ok:true,version:'0.2.0',mode:service.demo?'demo':'pilot'});
    if(method==='GET'&&path==='/api/public')return json(service.publicSummary());
    if(!path.startsWith('/api/'))throw new AppError(404,'Not found.');
