@@ -1,4 +1,4 @@
-import {listForms,publishForm,archiveForm,submitForm,formReport} from './forms.mjs';
+import {listForms,publishForm,archiveForm,submitForm,formReport,familyFormHistory} from './forms.mjs';
 import {exportCalendar} from './calendar.mjs';
 import {installAssetResponse} from './install-assets.mjs';
 import http from 'node:http';
@@ -46,6 +46,7 @@ export function createHandler(service,{origin='http://127.0.0.1:4311',parentOrig
    if(method==='GET'){
     if(path==='/api/calendar')return new Response(exportCalendar(service,u,{teamId:url.searchParams.get('teamId')??'',eventId:url.searchParams.get('eventId')??''}),{headers:{...headers,'Content-Type':'text/calendar; charset=utf-8','Content-Disposition':'attachment; filename="rosterone-schedule.ics"'}});
     if(path==='/api/forms')return json(listForms(service,u));
+    if(path==='/api/forms/history')return json(familyFormHistory(service,u));
     if(path==='/api/forms/report')return json(formReport(service,u,url.searchParams.get('id')??''));
     if(path==='/api/me')return json(service.snapshot(u));
     if(path==='/api/director')return json(service.director(u));

@@ -58,6 +58,7 @@ document.addEventListener('click',async event=>{
   if(action==='form-revise'){await formEditor(target.dataset.id);return;}
   if(action==='form-complete'){await completeForm(target.dataset.id,target.dataset.athlete);return;}
   if(action==='form-report'){await showFormReport(target.dataset.id);return;}
+  if(action==='form-history'){await showFamilyFormHistory();return;}
   if(action==='form-archive'){const f=(await api('/api/forms')).find(f=>f.id===target.dataset.id);modal('Archive form',`<form><p>Stop collecting responses for ${e(f.title)}? Existing responses remain in the report.</p><button type="submit" class="primary">Archive form</button></form>`,async()=>{await api('/api/forms/archive',{id:f.id,version:f.version});announce('Form archived.');});return;}
   if(action==='calendar'){target.disabled=true;await downloadCalendar();return;}
   if(action==='program'){management.program();return;}
@@ -97,7 +98,7 @@ initialize();
 
 async function formsScreen(){
  const forms=await api('/api/forms'),admin=data.user.role==='admin';
- return heading('Registration paperwork','Ready for the season.','Review league forms, complete them for each athlete, and keep a record.',admin?button('Create form','form-create','','primary'):'')+
+ return heading('Registration paperwork','Ready for the season.','Review league forms, complete them for each athlete, and keep a record.',button('Family form history','form-history')+(admin?button('Create form','form-create','','primary'):''))+
  `<div class="notice">Demonstration only: use fictional answers and names. This preview is not collecting official league waivers.</div><div class="cards">${forms.map(f=>`<article class="panel"><div class="row">${pill(f.active?(f.required?'Required · ':'')+'Version '+f.version:'Archived')}<small>${e(data.programs.find(p=>p.id===f.program_id)?.name??'All league athletes')}</small></div><h2>${e(f.title)}</h2><p class="message-body">${e(f.body)}</p>${f.athletes.map(a=>`<div class="section-gap"><strong>${e(a.first_name+' '+a.last_name)}</strong><p class="muted">${a.response?'Completed '+e(date(a.response.created_at)):'Needs your review'}</p>${button(a.response?'View receipt':'Review & complete','form-complete',`data-id="${e(f.id)}" data-athlete="${e(a.id)}"`,a.response?'':'primary')}</div>`).join('')}${admin?`<div class="actions">${f.active?button('Publish revised version','form-revise',`data-id="${e(f.id)}"`):''}${button('Completion report','form-report',`data-id="${e(f.id)}"`)}${f.active?button('Archive','form-archive',`data-id="${e(f.id)}"`):''}</div>`:''}</article>`).join('')||empty('No forms waiting','Forms for your registered programs will appear here.')}</div>`;
 }
 async function formEditor(id){
@@ -114,4 +115,8 @@ async function completeForm(id,athleteId){
 async function showFormReport(id){
  const report=await api('/api/forms/report?id='+encodeURIComponent(id)),completed=report.athletes.filter(a=>a.complete).length;
  modal('Form completion report',`<p><strong>${completed} / ${report.athletes.length}</strong> eligible athletes completed version ${report.form.version}.</p><ul class="list">${report.athletes.map(a=>`<li class="row"><strong>${e(a.first_name+' '+a.last_name)}</strong>${pill(a.complete?'Complete':'Outstanding')}</li>`).join('')}</ul><h3 class="section-gap">Submission history</h3>${report.responses.map(r=>`<details class="panel section-gap"><summary>${e(r.first_name+' '+r.last_name)} · Version ${r.version} · ${e(date(r.created_at))}</summary><h4>${e(r.title)}</h4><p class="message-body">${e(r.body)}</p><ul class="list">${r.fields.map(f=>`<li><strong>${e(f.label)}</strong><p>${e(r.answers[f.id])}</p></li>`).join('')}</ul><p>Typed name: ${e(r.signature)}</p></details>`).join('')||'<p class="muted">No submissions yet.</p>'}`);
+}
+async function showFamilyFormHistory(){
+ const receipts=await api('/api/forms/history');
+ modal('Family form history',`<p>Completed forms stay available here after wording changes, archival or withdrawal from a program.</p>${receipts.map(r=>`<details class="panel section-gap"><summary>${e(r.title)} · ${e(r.first_name+' '+r.last_name)} · Version ${r.version}</summary><p>${pill(!r.active?'Archived form':r.version!==r.current_version?'Previous version':'Current version')}</p><p class="message-body">${e(r.body)}</p><ul class="list">${r.fields.map(f=>`<li><strong>${e(f.label)}</strong><p class="message-body">${e(r.answers[f.id])}</p></li>`).join('')}</ul><p>Typed name: ${e(r.signature)}</p><p>Submitted ${e(date(r.created_at))}</p><p class="muted">Receipt: ${e(r.id)}</p></details>`).join('')||'<p class="muted">No completed forms for your household yet.</p>'}`);
 }

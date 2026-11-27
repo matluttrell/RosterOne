@@ -51,6 +51,14 @@ export function submitForm(s,u,b){return transaction(s.db,()=>{
  const id=randomUUID();s.run('INSERT INTO form_responses VALUES(?,?,?,?,?,?,?,?)',id,form.id,form.version,athlete.id,u.id,signature,JSON.stringify(answers),s.now());
  s.audit(u,'form.submitted',form.id,{version:form.version,athleteId:athlete.id});return {id};
 });}
+export function familyFormHistory(s,u){
+ return s.all(`SELECT r.id,r.version,r.signature,r.answers,r.created_at,a.first_name,a.last_name,v.title,v.body,v.fields,f.active,f.version AS current_version
+ FROM form_responses r JOIN athletes a ON a.id=r.athlete_id
+ JOIN league_forms f ON f.id=r.form_id
+ JOIN form_versions v ON v.form_id=r.form_id AND v.version=r.version
+ WHERE a.league_id=? AND f.league_id=? AND EXISTS(SELECT 1 FROM guardians g WHERE g.household_id=a.household_id AND g.user_id=?)
+ ORDER BY r.created_at DESC,r.id`,u.league_id,u.league_id,u.id).map(r=>({...r,answers:JSON.parse(r.answers),fields:JSON.parse(r.fields)}));
+}
 export function formReport(s,u,formId){s.admin(u);
  const form=s.one('SELECT * FROM league_forms WHERE id=? AND league_id=?',formId,u.league_id);if(!form)throw new AppError(404,'Form not found.');
  const athletes=s.all('SELECT id,first_name,last_name FROM athletes WHERE league_id=? ORDER BY first_name',u.league_id).filter(a=>applicable(s,form,a.id));
