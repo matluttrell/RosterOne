@@ -1,0 +1,13 @@
+{
+  "name": "rosterone-rcyl-pilot",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=24.0.0"},
+  "scripts": {
+    "start": "node server/start.mjs",
+    "demo": "node server/start.mjs --demo",
+    "test": "node --test tests/*.test.mjs",
+    "check": "node scripts/check.mjs"
+  }
+}
