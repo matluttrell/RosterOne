@@ -11,14 +11,8 @@ services:
     autoDeployTrigger: 'off'
     healthCheckPath: /health/live
     numInstances: 1
-    disk:
-      name: rosterone-preview-data
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
       - key: NODE_VERSION
         value: 24.22.3
-      - key: PREVIEW_STORAGE_ROOT
-        value: /var/data/rosterone-preview
     # PREVIEW_PASSWORD is already configured on the existing service.
     # Omitted environment values are preserved during Blueprint adoption.
