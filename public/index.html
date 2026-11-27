@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>RosterOne · RCYL Clubhouse</title><link rel="stylesheet" href="/app.css"><script type="module" src="/app.js"></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#10283f"><meta name="apple-mobile-web-app-title" content="RosterOne"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/rosterone-180.png"><title>RosterOne · RCYL Clubhouse</title><link rel="stylesheet" href="/app.css"><script type="module" src="/app.js"></script><script type="module" src="/install.js"></script></head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <div class="app-shell">
@@ -9,7 +9,9 @@
  <section id="signin" class="signin" hidden><div class="eyebrow">The RCYL clubhouse</div><h1>Your league.<br>Your family.<br>All together.</h1><p id="signin-copy">Open this app from your RCYL member page to sign in.</p><div id="demo-roles" class="actions" hidden><button data-login="parent" class="primary">Explore as a family</button><button data-login="coach">Coach workspace</button><button data-login="admin">Director workspace</button></div><p class="muted" id="demo-description" hidden>This demonstration uses fictional people and programs. Do not enter real family information. Preview changes may reset. No payments or external messages are sent.</p></section>
  <nav id="navigation" aria-label="App navigation" hidden></nav>
  <div id="status" role="status" aria-live="polite"></div>
+ <p id="connection-state" class="notice connection-state" role="status" hidden>You’re offline. Reconnect before saving changes. RosterOne does not save changes offline.</p>
  <main id="main"></main>
+ <section class="install-section" aria-label="Install RosterOne"><details id="install-help"><summary>Keep RosterOne on your home screen</summary><p><strong>iPhone or iPad:</strong> Open this address in Safari, tap Share, then Add to Home Screen. Turn on Open as Web App if offered, then tap Add.</p><p><strong>Android:</strong> Open this address in Chrome and choose Install app or Add to Home screen from the browser menu.</p><p>If you opened a link inside another app, first open it in Safari or Chrome. Installation requires the direct RosterOne address.</p><p>Internet is required. The private preview may ask for its password again when opened from your home screen.</p></details><button id="install-app" class="primary" hidden>Install RosterOne</button></section>
  <footer><span>Play. Grow. Belong.</span><span>RosterOne · Working pilot</span></footer>
 </div>
 <dialog id="modal"><div class="dialog-head"><h2 id="modal-title"></h2><button id="modal-close" aria-label="Close dialog">×</button></div><div id="modal-content"></div><p id="modal-error" role="alert"></p></dialog>

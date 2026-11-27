@@ -1,5 +1,6 @@
 import {listForms,publishForm,archiveForm,submitForm,formReport} from './forms.mjs';
 import {exportCalendar} from './calendar.mjs';
+import {installAssetResponse} from './install-assets.mjs';
 import http from 'node:http';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
@@ -17,6 +18,8 @@ export function createHandler(service,{origin='http://127.0.0.1:4311',parentOrig
   try{
    const url=new URL(request.url),path=url.pathname,method=request.method;
    limit(ip,240);
+   const installAsset=installAssetResponse(request);if(installAsset)return installAsset;
+   if(method==='GET'&&path==='/install.js')return new Response(readFileSync(fileURLToPath(new URL('../public/install.js',import.meta.url))),{headers:{...headers,'Content-Type':'text/javascript; charset=utf-8'}});
    if(method==='GET'&&staticFiles.has(path)){const f=staticFiles.get(path);return new Response(f.body,{headers:{...headers,'Content-Type':f.type}});}
    if(method==='GET'&&path==='/api/config')return json({demo:service.demo,previewPersistent:service.previewPersistent===true,parentOrigin:parent,sessionHours:2});
    if(method==='GET'&&path==='/health/live')return json({ok:true,version:'0.2.0',mode:service.demo?'demo':'pilot'});
