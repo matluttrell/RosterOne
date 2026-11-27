@@ -8,6 +8,14 @@ import {createHandler} from '../server/http.mjs';
 import {publishForm,submitForm} from '../server/forms.mjs';
 
 // Controller tests run the actual browser script against the actual API handler.
+test('schedule filters switch between upcoming, past and cancelled games',async t=>{
+ const {service,context,element,click,settle}=uiFixture(t);await settle();await click({login:'parent'});await click({view:'schedule'});
+ assert.match(element('#main').innerHTML,/Bears/);assert.match(element('#main').innerHTML,/Download calendar/);
+ await vm.runInContext("schedulePeriod='past'; render()",context);assert.match(element('#main').innerHTML,/No games match/);
+ service.run("UPDATE events SET status='cancelled' WHERE id='opening-game'");
+ await vm.runInContext("schedulePeriod='all'; scheduleStatus='cancelled'; refresh()",context);assert.match(element('#main').innerHTML,/Cancelled/);
+ await vm.runInContext("scheduleStatus='scheduled'; render()",context);assert.match(element('#main').innerHTML,/No games match/);
+});
 test('forms appear in family actions, render safely and show completed receipts',async t=>{
  const {service,element,click,settle}=uiFixture(t);
  const f=publishForm(service,service.one("SELECT * FROM users WHERE id='admin-demo'"),{title:'Season form',body:'Review <script>bad()</script>',fields:[{label:'Preferred day',required:true}]});

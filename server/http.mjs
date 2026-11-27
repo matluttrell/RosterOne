@@ -1,4 +1,5 @@
 import {listForms,publishForm,archiveForm,submitForm,formReport} from './forms.mjs';
+import {exportCalendar} from './calendar.mjs';
 import http from 'node:http';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
@@ -40,6 +41,7 @@ export function createHandler(service,{origin='http://127.0.0.1:4311',parentOrig
    if(!authorization.startsWith('Bearer '))throw new AppError(401,'Sign in to continue.');
    const token=authorization.slice(7),u=service.authenticate(token);
    if(method==='GET'){
+    if(path==='/api/calendar')return new Response(exportCalendar(service,u,{teamId:url.searchParams.get('teamId')??'',eventId:url.searchParams.get('eventId')??''}),{headers:{...headers,'Content-Type':'text/calendar; charset=utf-8','Content-Disposition':'attachment; filename="rosterone-schedule.ics"'}});
     if(path==='/api/forms')return json(listForms(service,u));
     if(path==='/api/forms/report')return json(formReport(service,u,url.searchParams.get('id')??''));
     if(path==='/api/me')return json(service.snapshot(u));
