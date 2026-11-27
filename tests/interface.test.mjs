@@ -5,8 +5,19 @@ import {readFileSync} from 'node:fs';
 import {openDatabase,seedDemo} from '../server/database.mjs';
 import {LeagueService} from '../server/service.mjs';
 import {createHandler} from '../server/http.mjs';
+import {publishForm,submitForm} from '../server/forms.mjs';
 
 // Controller tests run the actual browser script against the actual API handler.
+test('forms appear in family actions, render safely and show completed receipts',async t=>{
+ const {service,element,click,settle}=uiFixture(t);
+ const f=publishForm(service,service.one("SELECT * FROM users WHERE id='admin-demo'"),{title:'Season form',body:'Review <script>bad()</script>',fields:[{label:'Preferred day',required:true}]});
+ await settle();await click({login:'parent'});
+ assert.match(element('#main').innerHTML,/2 athlete forms need your review/);
+ await click({view:'forms'});assert.match(element('#main').innerHTML,/Season form/);assert(!element('#main').innerHTML.includes('<script>bad'));
+ await click({action:'form-complete',id:f.id,athlete:'alex'});assert.match(element('#modal-content').innerHTML,/guardian/);
+ submitForm(service,service.one("SELECT * FROM users WHERE id='parent-demo'"),{formId:f.id,version:1,athleteId:'alex',signature:'Sample Guardian',certified:true,answers:{q0:'Tuesday'}});
+ await click({action:'form-complete',id:f.id,athlete:'alex'});assert.equal(element('#modal-title').textContent,'Your completion receipt');assert.match(element('#modal-content').innerHTML,/Tuesday/);
+});
 // A small DOM double exercises interactions; this is NOT a layout/browser test.
 function uiFixture(t){
  const db=openDatabase();seedDemo(db);t.after(()=>db.close());

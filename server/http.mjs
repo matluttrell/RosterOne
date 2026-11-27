@@ -1,3 +1,4 @@
+import {listForms,publishForm,archiveForm,submitForm,formReport} from './forms.mjs';
 import http from 'node:http';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
@@ -39,6 +40,8 @@ export function createHandler(service,{origin='http://127.0.0.1:4311',parentOrig
    if(!authorization.startsWith('Bearer '))throw new AppError(401,'Sign in to continue.');
    const token=authorization.slice(7),u=service.authenticate(token);
    if(method==='GET'){
+    if(path==='/api/forms')return json(listForms(service,u));
+    if(path==='/api/forms/report')return json(formReport(service,u,url.searchParams.get('id')??''));
     if(path==='/api/me')return json(service.snapshot(u));
     if(path==='/api/director')return json(service.director(u));
     if(path==='/api/staff')return json(staffDirectory(service,u));
@@ -49,6 +52,9 @@ export function createHandler(service,{origin='http://127.0.0.1:4311',parentOrig
    }
    if(method==='POST'){
     const actions={
+     '/api/forms/publish':()=>publishForm(service,u,body),
+     '/api/forms/archive':()=>archiveForm(service,u,body),
+     '/api/forms/submit':()=>submitForm(service,u,body),
      '/api/session/logout':()=>service.logout(token),
      '/api/programs':()=>createProgram(service,u,body),
      '/api/programs/window':()=>registrationWindow(service,u,body),

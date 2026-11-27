@@ -1,3 +1,4 @@
+import {formsSchema} from './forms.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {mkdirSync} from 'node:fs';
 import {dirname} from 'node:path';
@@ -31,6 +32,7 @@ export function openDatabase(filename=':memory:') {
   CREATE INDEX IF NOT EXISTS events_league_time ON events(league_id,starts_at);
   CREATE INDEX IF NOT EXISTS inbox_user ON inbox(user_id,created_at);
   `);
+  formsSchema(db);
   return db;
 }
 
