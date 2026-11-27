@@ -1,6 +1,6 @@
 import {DatabaseSync,backup} from 'node:sqlite';
-import {openSync,closeSync,copyFileSync,constants,existsSync} from 'node:fs';
-import {resolve} from 'node:path';
+import {openSync,closeSync,copyFileSync,constants,existsSync,readdirSync,unlinkSync} from 'node:fs';
+import {resolve,dirname} from 'node:path';
 
 export function verifyDatabase(path){
  const db=new DatabaseSync(path,{readOnly:true});
@@ -28,4 +28,11 @@ export function restoreDatabase(source,destination){
  copyFileSync(from,to,constants.COPYFILE_EXCL);
  const db=new DatabaseSync(to);try{db.exec('DELETE FROM sessions; DELETE FROM tickets;');}finally{db.close();}
  verifyDatabase(to);return {path:to,counts};
+}
+export function pruneBackups(directory,keep=14){
+ if(!Number.isInteger(keep)||keep<2)throw Error('Keep at least two backups.');
+ const root=resolve(directory);
+ const files=readdirSync(root,{withFileTypes:true}).filter(f=>f.isFile()&&/^backup-\d{13}\.sqlite$/.test(f.name)).map(f=>f.name).sort().reverse();
+ for(const name of files.slice(keep)){const file=resolve(root,name);if(dirname(file)!==root)throw Error('Invalid backup path.');unlinkSync(file);}
+ return files.slice(keep).length;
 }

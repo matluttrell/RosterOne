@@ -1,12 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,rmSync,writeFileSync} from 'node:fs';
+import {mkdtempSync,rmSync,writeFileSync,existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {openDatabase,seedDemo} from '../server/database.mjs';
 import {LeagueService} from '../server/service.mjs';
-import {backupDatabase,restoreDatabase,verifyDatabase} from '../server/recovery.mjs';
+import {backupDatabase,restoreDatabase,verifyDatabase,pruneBackups} from '../server/recovery.mjs';
+test('retention removes only older generated backup files',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'rosterone-retention-'));try{
+  for(let i=0;i<4;i++)writeFileSync(join(dir,`backup-${1700000000000+i}.sqlite`),'test');
+  writeFileSync(join(dir,'operator-snapshot.sqlite'),'retain');
+  assert.equal(pruneBackups(dir,2),2);assert(existsSync(join(dir,'backup-1700000000003.sqlite')));assert(existsSync(join(dir,'operator-snapshot.sqlite')));assert.throws(()=>pruneBackups(dir,0));
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
 test('online backup restores a consistent earlier state and invalidates credentials',async()=>{
  const dir=mkdtempSync(join(tmpdir(),'rosterone-recovery-'));const live=openDatabase(join(dir,'live.sqlite'));
  try{seedDemo(live);const s=new LeagueService(live,{demo:true});s.demoLogin('parent');

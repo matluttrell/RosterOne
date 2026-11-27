@@ -5,7 +5,7 @@ import {protectPreview} from './preview-gate.mjs';
 import {publishForm} from './forms.mjs';
 import {mkdirSync,realpathSync} from 'node:fs';
 import {join} from 'node:path';
-import {backupDatabase} from './recovery.mjs';
+import {backupDatabase,pruneBackups} from './recovery.mjs';
 
 // Separate preview entry point: never opens the pilot or local demonstration DB.
 const origin=process.env.PREVIEW_ORIGIN??process.env.RENDER_EXTERNAL_URL;
@@ -19,7 +19,7 @@ const service=new LeagueService(db,{demo:true});
 service.previewPersistent=!!storage;
 if(!service.one('SELECT 1 FROM league_forms LIMIT 1'))publishForm(service,service.one("SELECT * FROM users WHERE id='admin-demo'"),{title:'Season readiness · sample form',body:'This is a fictional practice-preference form for exploring RosterOne. It is not an official waiver. Please use made-up answers and a sample guardian name.',fields:[{label:'Which practice day would you prefer?',required:true},{label:'What is your athlete excited to learn?',required:true}]});
 // On-disk copies protect against application mistakes, not loss of the disk itself.
-if(storage){const folder=join(storage,'backups');mkdirSync(folder,{recursive:true});let busy=false;const save=async()=>{if(busy)return;busy=true;try{await backupDatabase(db,join(folder,'backup-'+Date.now()+'.sqlite'));console.log('Database backup verified.');}catch(error){console.error('Database backup failed:',error.code??error.name);}finally{busy=false;}};await save();setInterval(save,24*60*60*1000).unref();}
+if(storage){const folder=join(storage,'backups');mkdirSync(folder,{recursive:true});let busy=false;const save=async()=>{if(busy)return;busy=true;try{await backupDatabase(db,join(folder,'backup-'+Date.now()+'.sqlite'));pruneBackups(folder,14);console.log('Database backup verified.');}catch(error){console.error('Database backup failed:',error.code??error.name);}finally{busy=false;}};await save();setInterval(save,24*60*60*1000).unref();}
 const handle=protectPreview(createHandler(service,{origin}),{origin,password:process.env.PREVIEW_PASSWORD});
 const server=createHttpServer(handle,origin);
 server.requestTimeout=15000;server.headersTimeout=10000;
